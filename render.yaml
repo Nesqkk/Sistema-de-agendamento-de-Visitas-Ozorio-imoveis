@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: manoel-ozorio-agendamento
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /agendar
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: manoel-ozorio-db
+          property: connectionString
+
+databases:
+  - name: manoel-ozorio-db
+    plan: free

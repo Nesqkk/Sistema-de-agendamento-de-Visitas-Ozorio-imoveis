@@ -1,0 +1,39 @@
+{
+  "name": "manoel-ozorio-agendamento-visitas",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Sistema mobile-first de agendamento de visitas da Manoel Ozório Imóveis em JavaScript puro + Node.js + PostgreSQL.",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "setup": "node scripts/setup.js",
+    "db:init": "node scripts/init-db.js",
+    "sync:properties": "node scripts/sync-properties.js",
+    "scheduler": "node scripts/scheduler.js",
+    "test": "node --test",
+    "check": "node scripts/check-project.js",
+    "backup": "node scripts/backup-postgres.js"
+  },
+  "dependencies": {
+    "axios": "^1.11.0",
+    "cheerio": "^1.1.2",
+    "connect-pg-simple": "^10.0.0",
+    "date-holidays": "^3.26.5",
+    "dotenv": "^17.2.1",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.1",
+    "express-session": "^1.18.2",
+    "googleapis": "^155.0.0",
+    "helmet": "^8.1.0",
+    "luxon": "^3.7.2",
+    "node-cron": "^4.2.1",
+    "nodemailer": "^7.0.5",
+    "pg": "^8.16.3"
+  }
+}

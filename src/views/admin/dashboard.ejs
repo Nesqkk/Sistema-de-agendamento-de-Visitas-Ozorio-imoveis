@@ -1,0 +1,62 @@
+<%- include('../partials/head', { title: 'Painel' }) %>
+<header class="topbar admin-topbar">
+  <div><div class="brand">Manoel Ozório <span>Imóveis</span></div><p>Painel de agendamentos</p></div>
+  <form method="post" action="/painel/logout"><button class="btn secondary" type="submit">Sair</button></form>
+</header>
+<main class="admin-page">
+  <section class="stats">
+    <div><span>Imóveis ativos</span><strong><%= stats.active_properties %></strong></div>
+    <div><span>Visitas ativas</span><strong><%= stats.active_appointments %></strong></div>
+  </section>
+  <section class="admin-tools">
+    <form class="filters" method="get" action="/painel">
+      <input type="date" name="data" value="<%= filterDate %>">
+      <select name="status">
+        <option value="">Todos os status</option>
+        <% ['confirmed','rescheduled','cancelled'].forEach((s) => { %><option value="<%= s %>" <%= filterStatus === s ? 'selected' : '' %>><%= s %></option><% }) %>
+      </select>
+      <button class="btn secondary">Filtrar</button>
+    </form>
+    <div class="actions inline">
+      <a class="btn secondary" href="/painel/csv">Exportar CSV</a>
+      <form method="post" action="/painel/sync-properties"><button class="btn primary" type="submit">Sincronizar imóveis</button></form>
+    </div>
+  </section>
+  <section class="link-builder">
+    <h2>Gerar link rastreável</h2>
+    <div class="filters"><input id="linkName" placeholder="Nome do cliente"><input id="linkRef" value="atendimento" placeholder="Atendente/ref"><input id="linkPropertyCode" placeholder="Código do imóvel (opcional)"><button class="btn secondary" id="copyLink" type="button">Copiar link</button></div>
+    <code id="generatedLink"><%= baseUrl %>/agendar?ref=atendimento</code>
+  </section>
+  <section class="table-wrap">
+    <table>
+      <thead><tr><th>Data</th><th>Horário</th><th>Imóvel</th><th>Cliente</th><th>Contato</th><th>Atendente</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <% rows.forEach((row) => { %>
+          <tr>
+            <td><%= row.visit_date %></td><td><%= String(row.start_time).slice(0,5) %>–<%= String(row.end_time).slice(0,5) %></td>
+            <td><b><%= row.code %></b><br><small><%= row.neighborhood || '' %></small></td>
+            <td><%= row.client_name %></td><td><%= row.client_phone || row.client_email || '-' %></td><td><%= row.attendant_name || row.ref_slug || '-' %></td>
+            <td><span class="status <%= row.status %>"><%= row.status %></span></td>
+            <td><% if (row.status !== 'cancelled') { %><form method="post" action="/painel/appointments/<%= row.id %>/cancel"><button class="tiny danger" type="submit">Cancelar</button></form><% } %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </section>
+</main>
+<script>
+  const nameInput = document.querySelector('#linkName');
+  const refInput = document.querySelector('#linkRef');
+  const propertyCodeInput = document.querySelector('#linkPropertyCode');
+  const code = document.querySelector('#generatedLink');
+  function refreshLink(){
+    const url = new URL('<%= baseUrl %>/agendar');
+    url.searchParams.set('ref', refInput.value || 'atendimento');
+    if(nameInput.value) url.searchParams.set('nome', nameInput.value);
+    if(propertyCodeInput.value) url.searchParams.set('codigo', propertyCodeInput.value);
+    code.textContent = url.toString();
+  }
+  nameInput.addEventListener('input', refreshLink); refInput.addEventListener('input', refreshLink); propertyCodeInput.addEventListener('input', refreshLink);
+  document.querySelector('#copyLink').addEventListener('click', async () => { refreshLink(); await navigator.clipboard.writeText(code.textContent); });
+</script>
+<%- include('../partials/footer') %>

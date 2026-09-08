@@ -1,0 +1,30 @@
+{
+  "description": "Fallback quando o imóvel ainda não possui latitude/longitude. Valores são minutos estimados entre bairros e podem ser ajustados pela imobiliária. Use propertyOverrides pelo código para particularidades específicas de acesso/deslocamento.",
+  "defaultMinutes": 15,
+  "sameNeighborhoodMinutes": 5,
+  "neighborhoodGroups": {
+    "central": [
+      "Centro",
+      "Estação",
+      "Fazenda Velha",
+      "Vila Nova"
+    ],
+    "sul": [
+      "Costeira",
+      "Iguaçu",
+      "Campina da Barra"
+    ],
+    "norte": [
+      "Cachoeira",
+      "Capela Velha",
+      "Thomaz Coelho"
+    ],
+    "oeste": [
+      "Passaúna",
+      "Sabiá"
+    ]
+  },
+  "sameGroupMinutes": 10,
+  "differentGroupMinutes": 20,
+  "propertyOverrides": {}
+}

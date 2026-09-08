@@ -1,0 +1,28 @@
+<%- include('partials/head', { title: 'Visita agendada' }) %>
+<main class="success-wrap">
+  <section class="success-card">
+    <div class="success-icon">✓</div>
+    <span class="eyebrow">Agendamento registrado</span>
+    <h1><%= appointment.status === 'cancelled' ? 'Visita cancelada' : 'Visita confirmada' %></h1>
+    <p>Imóvel <strong>cód. <%= appointment.code %></strong> — <%= appointment.title %></p>
+    <div class="appointment-details">
+      <div><span>Data</span><strong><%= appointment.visit_date %></strong></div>
+      <div><span>Horário</span><strong><%= String(appointment.start_time).slice(0,5) %>–<%= String(appointment.end_time).slice(0,5) %></strong></div>
+      <div><span>Bairro</span><strong><%= appointment.neighborhood || 'Araucária' %></strong></div>
+      <div><span>Cliente</span><strong><%= appointment.client_name %></strong></div>
+    </div>
+    <% if (appointment.status !== 'cancelled') { %>
+      <div class="actions">
+        <a class="btn primary" href="/calendar/<%= appointment.public_token %>.ics">Baixar .ics</a>
+        <a class="btn secondary" target="_blank" rel="noreferrer" href="/google-calendar/<%= appointment.public_token %>">Abrir Google Agenda</a>
+        <a class="btn secondary" href="/google/connect/<%= appointment.public_token %>">Adicionar via Google OAuth</a>
+        <a class="btn secondary" href="/agendar?ref=<%= appointment.ref_slug || 'atendimento' %>&codigo=<%= appointment.code %>&remarcar=<%= appointment.public_token %>&nome=<%= encodeURIComponent(appointment.client_name) %>">Remarcar</a>
+        <form method="post" action="/cancelar/<%= appointment.public_token %>" onsubmit="return confirm('Cancelar esta visita?')">
+          <button class="btn danger" type="submit">Cancelar visita</button>
+        </form>
+      </div>
+    <% } %>
+    <a class="text-link" href="/agendar?ref=<%= appointment.ref_slug || 'atendimento' %>">Agendar outra visita</a>
+  </section>
+</main>
+<%- include('partials/footer') %>

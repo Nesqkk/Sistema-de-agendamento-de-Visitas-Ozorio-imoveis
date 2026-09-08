@@ -1,0 +1,9 @@
+node_modules/
+.env
+.DS_Store
+Thumbs.db
+npm-debug.log*
+credentials/*.json
+!credentials/.gitkeep
+logs/
+coverage/
