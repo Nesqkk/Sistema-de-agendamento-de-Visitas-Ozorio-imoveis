@@ -41,14 +41,15 @@ app.use('/painel', rateLimit({ windowMs: 15 * 60_000, limit: 300, standardHeader
 app.use(publicRouter);
 
 app.use((req, res) => res.status(404).render('not-found'));
-app.use((error, _req, res, _next) => {
+app.use((error, _req, res, next) => {
+  if (res.headersSent) return next(error);
   console.error(error);
   void log('error', 'Erro não tratado no servidor', { message: error.message, stack: error.stack });
   res.status(500).render('error', { message: config.env === 'development' ? error.message : 'Erro interno do servidor.' });
 });
 
 app.listen(config.port, '0.0.0.0', () => {
-  console.log(`Agendamento Manoel Ozório: ${config.baseUrl}`);
+  console.log(`Agendamento Ozorio: ${config.baseUrl}`);
   void log('info', 'Servidor iniciado', { baseUrl: config.baseUrl, port: config.port });
   console.log(`Painel: ${config.baseUrl}/painel/login`);
 });

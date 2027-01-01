@@ -16,9 +16,9 @@ export function buildIcs(appointment) {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Manoel Ozorio Imoveis//Agendamento//PT-BR',
+    'PRODID:-//Ozorio Imoveis//Agendamento//PT-BR',
     'BEGIN:VEVENT',
-    `UID:${appointment.public_token}@manoelozorioimoveis.com.br`,
+    `UID:${appointment.id}@manoelozorioimoveis.com.br`,
     `DTSTAMP:${stamp.toFormat("yyyyLLdd'T'HHmmss'Z'")}`,
     `DTSTART:${start.toUTC().toFormat("yyyyLLdd'T'HHmmss'Z'")}`,
     `DTEND:${end.toUTC().toFormat("yyyyLLdd'T'HHmmss'Z'")}`,
@@ -59,9 +59,9 @@ export async function addToInternalCalendar(appointment) {
   const response = await calendar.events.insert({
     calendarId: config.google.attendantCalendarId,
     requestBody: {
-      summary: `Visita ${appointment.property.code} - ${appointment.client_name}`,
-      description: `Agendamento ${appointment.public_token}`,
-      location: appointment.property.address || appointment.property.neighborhood || '',
+      summary: `Visita ${appointment.code} - ${appointment.client_name}`,
+      description: `Agendamento ${appointment.id}`,
+      location: appointment.address || appointment.neighborhood || '',
       start: { dateTime: start.toISO(), timeZone: config.timezone },
       end: { dateTime: end.toISO(), timeZone: config.timezone }
     }

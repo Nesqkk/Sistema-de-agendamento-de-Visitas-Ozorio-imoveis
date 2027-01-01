@@ -1,6 +1,17 @@
-# Sistema de Agendamento — Manoel Ozório Imóveis
+# Agendamento de visitas da Ozorio Imóveis
 
-Versão refatorada em **JavaScript puro + Node.js**, sem TypeScript, interfaces, typings ou etapa de transpilação. O sistema continua mobile-first e mantém o escopo anterior: imóveis de locação, links rastreáveis, disponibilidade, prevenção de conflito, painel, cancelamento, remarcação, CSV, sincronização do portal, e-mail, Google Agenda, logs, testes e PostgreSQL.
+O cliente escolhe o imóvel e solicita um horário. A equipe analisa o pedido no painel e confirma a visita. Enquanto o pedido está pendente, o horário fica reservado para o cliente.
+
+## Atualizar uma instalação existente
+
+Execute `npm run db:init` no banco da aplicação antes de ativar a nova versão. O comando atualiza o estado inicial dos pedidos e o índice de horários reservados. As visitas já registradas mantêm o estado anterior. Se o banco já tiver dois registros ativos para o mesmo imóvel, data e início, resolva a duplicidade antes de repetir a atualização.
+
+No painel, abra **Aguardando confirmação** e confira o dia e a hora antes de clicar em **Confirmar**. Se o cliente tiver remarcado enquanto a tela estava aberta, o painel pede uma nova conferência. Cancelar libera o horário. Durante a remarcação, o sistema mantém a reserva original se o novo horário estiver ocupado.
+
+- O cliente pode acompanhar o pedido pelo link da solicitação. O arquivo de calendário e o Google Agenda ficam disponíveis após a confirmação.
+- Para habilitar o contato do cliente com a equipe, configure `OFFICE_WHATSAPP_PHONE` com DDD no `.env` ou cadastre o telefone do atendente. O telefone do atendente tem prioridade. Use `OFFICE_ADDRESS` para alterar o endereço da imobiliária exibido no comprovante.
+- O botão **Avisar pelo WhatsApp** abre a mensagem pronta quando há telefone de cliente válido. O atendente revisa e envia a mensagem manualmente.
+- Com SMTP habilitado, o pedido gera um recibo e a aprovação gera a confirmação. A agenda interna recebe o evento na aprovação, se estiver configurada. Mudanças posteriores em eventos externos já criados precisam ser reconciliadas manualmente.
 
 ## Stack atual
 
@@ -23,7 +34,9 @@ Não existe nenhum arquivo `.ts`/`.tsx` e não existe `tsc`, `tsx`, `ts-node` ou
 
 ### Dias
 
-Somente **segunda a sexta-feira**. Sábados, domingos, feriados e datas passadas são bloqueados.
+Somente **segunda a sexta-feira**, entre hoje e o 14º dia corrido à frente, inclusive, no fuso da imobiliária. A agenda bloqueia fins de semana, feriados e horários com 10 minutos ou menos de antecedência.
+
+A API de disponibilidade retorna `available` em cada horário. A interface risca e desabilita os horários reservados (`reason: "reserved"`) ou incompatíveis com o deslocamento e a agenda do atendente (`reason: "conflict"`). O servidor verifica todos os conflitos novamente na gravação.
 
 ### Janelas
 
@@ -108,7 +121,8 @@ agendamento-visitas-node/
 │   │   ├── logisticsService.js
 │   │   ├── propertyService.js
 │   │   ├── scheduleService.js
-│   │   └── scraperService.js
+│   │   ├── scraperService.js
+│   │   └── visitMessages.js
 │   ├── utils/
 │   │   ├── logger.js
 │   │   └── time.js
@@ -122,7 +136,9 @@ agendamento-visitas-node/
 │   ├── config.js
 │   └── server.js
 ├── tests/
-│   └── schedule.test.js
+│   ├── appointments.integration.test.js
+│   ├── schedule.test.js
+│   └── visitFlow.test.js
 ├── .env.example
 ├── .gitignore
 ├── database.sql
@@ -198,7 +214,7 @@ ADMIN_EMAIL=seu-email
 ADMIN_PASSWORD=sua-senha
 ```
 
-Se o seu usuário/senha do PostgreSQL forem diferentes, altere `DATABASE_URL`.
+Em um Mac com PostgreSQL do Homebrew, confira o usuário com `whoami` se aparecer o erro de que o papel `postgres` não existe. Caso o banco use a conta local, substitua `postgres:postgres` na URL pelo nome desse usuário. O comando `npm run setup` preserva um `.env` existente. Reinicie o servidor depois de alterar o arquivo.
 
 ## 5. Inicializar banco, sincronizar e rodar
 
@@ -320,7 +336,7 @@ Após confirmar, o cliente recebe uma página com:
 - remarcar;
 - cancelar.
 
-A remarcação consulta novamente toda a disponibilidade e as regras de logística antes de gravar o novo horário.
+Uma solicitação pendente continua pendente ao trocar o horário. Uma visita anteriormente confirmada passa a remarcada e mantém acesso ao calendário.
 
 ---
 
@@ -373,7 +389,7 @@ MAIL_PORT=587
 MAIL_USE_TLS=true
 MAIL_USERNAME=...
 MAIL_PASSWORD=...
-MAIL_FROM=Manoel Ozorio Imoveis <...>
+MAIL_FROM=Ozorio Imoveis <...>
 ```
 
 O envio de confirmação possui até três tentativas e uma falha de SMTP não desfaz um agendamento já confirmado no banco.
@@ -382,7 +398,7 @@ O envio de confirmação possui até três tentativas e uma falha de SMTP não d
 
 ## PostgreSQL e concorrência
 
-A confirmação e a remarcação ocorrem em transação `SERIALIZABLE` e usam locks transacionais por **imóvel/data** e **atendente/data**. Além disso, existe índice único parcial para impedir dois agendamentos ativos do mesmo imóvel no mesmo início. A validação de disponibilidade também bloqueia qualquer sobreposição entre visitas do mesmo imóvel.
+A solicitação e a remarcação ocorrem em transação `SERIALIZABLE` e usam locks transacionais por **imóvel/data** e **atendente/data**. Além disso, existe índice único parcial para impedir dois agendamentos ativos do mesmo imóvel no mesmo início. A validação de disponibilidade também bloqueia qualquer sobreposição entre visitas do mesmo imóvel.
 
 Isso protege tanto disputas simultâneas pelo mesmo imóvel quanto conflitos de rota do atendente.
 
@@ -403,6 +419,8 @@ O arquivo é salvo em `backups/` no formato custom do PostgreSQL. Em produção,
 ---
 
 ## Testes e verificação
+
+O teste de integração usa `TEST_DATABASE_URL` para conectar a um PostgreSQL de testes. Com essa variável definida, `npm test` cria um esquema temporário, verifica as reservas concorrentes e remove o esquema ao terminar. Sem a variável, a suíte pula apenas esse teste.
 
 ```bash
 npm test
@@ -432,7 +450,7 @@ Se a versão do Docker Desktop não for compatível com o Mac utilizado, rode No
 | GET | `/agendar` | Página pública de seleção e agendamento |
 | GET | `/api/properties` | Imóveis ativos |
 | GET | `/api/availability` | Horários possíveis com regras de rota |
-| POST | `/api/appointments` | Confirmar visita |
+| POST | `/api/appointments` | Solicitar visita e reservar horário |
 | POST | `/api/appointments/:token/reschedule` | Remarcar visita |
 | GET | `/sucesso/:token` | Confirmação e gestão do agendamento |
 | POST | `/cancelar/:token` | Cancelar visita |
@@ -442,6 +460,7 @@ Se a versão do Docker Desktop não for compatível com o Mac utilizado, rode No
 | GET | `/painel/login` | Login do painel |
 | GET | `/painel` | Painel administrativo |
 | GET | `/painel/csv` | Exportação CSV |
+| POST | `/painel/appointments/:id/confirm` | Confirmar o horário exibido no painel |
 | POST | `/painel/sync-properties` | Sincronização manual |
 
 ---

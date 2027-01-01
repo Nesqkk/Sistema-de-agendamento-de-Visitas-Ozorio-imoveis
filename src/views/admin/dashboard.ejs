@@ -1,19 +1,30 @@
 <%- include('../partials/head', { title: 'Painel' }) %>
 <header class="topbar admin-topbar">
-  <div><div class="brand">Manoel Ozório <span>Imóveis</span></div><p>Painel de agendamentos</p></div>
+  <div><div class="brand">Ozorio <span>Imóveis</span></div><p>Painel de agendamentos</p></div>
   <form method="post" action="/painel/logout"><button class="btn secondary" type="submit">Sair</button></form>
 </header>
 <main class="admin-page">
+  <% const labels = { pending: 'Aguardando confirmação', confirmed: 'Confirmada', scheduled: 'Agendada', rescheduled: 'Remarcada', cancelled: 'Cancelada' }; %>
+  <% if (notice === 'confirmed') { %>
+    <p class="confirmation-notice" role="status">Visita confirmada. Se houver um WhatsApp válido, use o botão na linha da visita para avisar o cliente.</p>
+  <% } else if (notice === 'changed') { %>
+    <p class="alert" role="alert">O horário mudou, já passou ou a solicitação já foi processada. Confira a agenda atualizada.</p>
+  <% } else if (notice === 'integration') { %>
+    <p class="alert" role="alert">Visita confirmada. Houve falha no e-mail ou na agenda interna. Confira e avise o cliente.</p>
+  <% } %>
   <section class="stats">
     <div><span>Imóveis ativos</span><strong><%= stats.active_properties %></strong></div>
     <div><span>Visitas ativas</span><strong><%= stats.active_appointments %></strong></div>
+    <a href="/painel?status=pending" class="pending-count"><span>Aguardando confirmação</span><strong><%= stats.pending_appointments %></strong></a>
   </section>
   <section class="admin-tools">
     <form class="filters" method="get" action="/painel">
       <input type="date" name="data" value="<%= filterDate %>">
       <select name="status">
         <option value="">Todos os status</option>
-        <% ['confirmed','rescheduled','cancelled'].forEach((s) => { %><option value="<%= s %>" <%= filterStatus === s ? 'selected' : '' %>><%= s %></option><% }) %>
+        <% Object.entries(labels).forEach(([value, label]) => { %>
+          <option value="<%= value %>" <%= filterStatus === value ? 'selected' : '' %>><%= label %></option>
+        <% }) %>
       </select>
       <button class="btn secondary">Filtrar</button>
     </form>
@@ -29,15 +40,31 @@
   </section>
   <section class="table-wrap">
     <table>
-      <thead><tr><th>Data</th><th>Horário</th><th>Imóvel</th><th>Cliente</th><th>Contato</th><th>Atendente</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Data</th><th>Horário</th><th>Imóvel</th><th>Cliente</th><th>Contato</th><th>Atendente</th><th>Status</th><th>Ações</th></tr></thead>
       <tbody>
+        <% if (!rows.length) { %><tr><td colspan="8">Nenhuma visita para os filtros selecionados.</td></tr><% } %>
         <% rows.forEach((row) => { %>
           <tr>
-            <td><%= row.visit_date %></td><td><%= String(row.start_time).slice(0,5) %>–<%= String(row.end_time).slice(0,5) %></td>
+            <td><%= row.visitDate %></td><td><%= String(row.start_time).slice(0,5) %>–<%= String(row.end_time).slice(0,5) %></td>
             <td><b><%= row.code %></b><br><small><%= row.neighborhood || '' %></small></td>
             <td><%= row.client_name %></td><td><%= row.client_phone || row.client_email || '-' %></td><td><%= row.attendant_name || row.ref_slug || '-' %></td>
-            <td><span class="status <%= row.status %>"><%= row.status %></span></td>
-            <td><% if (row.status !== 'cancelled') { %><form method="post" action="/painel/appointments/<%= row.id %>/cancel"><button class="tiny danger" type="submit">Cancelar</button></form><% } %></td>
+            <td><span class="status <%= row.status %>"><%= row.status === 'pending' && !row.upcoming ? 'Prazo encerrado' : labels[row.status] || row.status %></span></td>
+            <td>
+              <div class="admin-actions">
+                <% if (row.status === 'pending' && row.upcoming) { %>
+                  <form method="post" action="/painel/appointments/<%= row.id %>/confirm">
+                    <input type="hidden" name="slotKey" value="<%= row.slot_key %>">
+                    <button class="tiny confirm" type="submit">Confirmar</button>
+                  </form>
+                <% } %>
+                <% if (row.whatsapp) { %><a class="tiny confirm" target="_blank" rel="noreferrer" href="<%= row.whatsapp %>">Avisar pelo WhatsApp</a><% } %>
+                <% if (row.status !== 'cancelled') { %>
+                  <form method="post" action="/painel/appointments/<%= row.id %>/cancel" onsubmit="return confirm('Cancelar esta visita?')">
+                    <button class="tiny danger" type="submit">Cancelar</button>
+                  </form>
+                <% } %>
+              </div>
+            </td>
           </tr>
         <% }) %>
       </tbody>

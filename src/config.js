@@ -33,7 +33,7 @@ export const config = {
     useTls: asBoolean(process.env.MAIL_USE_TLS, true),
     username: process.env.MAIL_USERNAME || '',
     password: process.env.MAIL_PASSWORD || '',
-    from: process.env.MAIL_FROM || 'Manoel Ozorio Imoveis <no-reply@exemplo.com>'
+    from: process.env.MAIL_FROM || 'Ozorio Imoveis <no-reply@exemplo.com>'
   },
   google: {
     oauthClientFile: path.resolve(ROOT_DIR, process.env.GOOGLE_OAUTH_CLIENT_FILE || 'credentials/google-oauth-client.json'),
@@ -43,6 +43,8 @@ export const config = {
   propertySourceUrl: process.env.PROPERTY_SOURCE_URL || 'https://www.manoelozorioimoveis.com.br/buscar?availability=rent&order=neighborhood&search_type=properties_map',
   propertySyncMaxPages: asNumber(process.env.PROPERTY_SYNC_MAX_PAGES, 10),
   office: {
+    address: process.env.OFFICE_ADDRESS || 'Rua Miguel Bertolino Pizatto, 1140 – Bairro Iguaçu, Araucária - PR, CEP 83701-050',
+    whatsappPhone: process.env.OFFICE_WHATSAPP_PHONE || '',
     lat: asNumber(process.env.OFFICE_LAT, -25.5859),
     lng: asNumber(process.env.OFFICE_LNG, -49.4047)
   },
