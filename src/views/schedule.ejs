@@ -1,8 +1,8 @@
 <%- include('partials/head', { title: 'Agendar visita' }) %>
 <header class="topbar">
   <div>
-    <div class="brand">Manoel Ozório <span>Imóveis</span></div>
-    <p>Escolha um imóvel e reserve o melhor horário para sua visita.</p>
+    <div class="brand">Ozorio <span>Imóveis</span></div>
+    <p>Escolha um imóvel e solicite um horário para sua visita.</p>
   </div>
   <a class="link" href="https://www.manoelozorioimoveis.com.br/" target="_blank" rel="noreferrer">Ver site da imobiliária</a>
 </header>
@@ -11,8 +11,8 @@
   <section class="hero-card">
     <div>
       <span class="eyebrow">Agendamento online</span>
-      <h1>Visite seu próximo imóvel sem troca de mensagens para escolher horário.</h1>
-      <p>Atendimento de segunda a sexta. O sistema considera duração da visita, almoço, horários finais reduzidos e deslocamento entre imóveis.</p>
+      <h1><%= rescheduleToken ? 'Escolha um novo horário.' : 'Quando você quer visitar o imóvel?' %></h1>
+      <p><%= rescheduleToken ? 'Seu horário atual fica reservado até você salvar a alteração.' : 'Selecione um imóvel e um horário livre. Nossa equipe vai analisar o pedido e confirmar a visita.' %></p>
     </div>
     <div class="rules-mini">
       <div><b>08:40–11:50</b><span>Manhã</span></div>
@@ -28,10 +28,10 @@
         <span class="muted"><%= rescheduleToken ? 'Remarcação do mesmo imóvel' : properties.length + ' disponíveis' %></span>
       </div>
 
+      <% if (!rescheduleToken) { %>
       <form class="filters" method="get" action="/agendar">
         <input type="hidden" name="ref" value="<%= ref %>">
         <% if (clientName) { %><input type="hidden" name="nome" value="<%= clientName %>"><% } %>
-        <% if (rescheduleToken) { %><input type="hidden" name="remarcar" value="<%= rescheduleToken %>"><% } %>
         <input type="search" name="q" value="<%= query %>" placeholder="Buscar código, título ou endereço">
         <select name="bairro">
           <option value="">Todos os bairros</option>
@@ -41,16 +41,17 @@
         </select>
         <button class="btn secondary" type="submit">Filtrar</button>
       </form>
+      <% } %>
 
       <div class="property-grid" id="propertyGrid">
         <% properties.forEach((property) => { %>
           <button class="property-card <%= selectedCode && String(property.code) === String(selectedCode) ? 'selected' : '' %>" type="button"
             data-property-id="<%= property.id %>" data-property-code="<%= property.code %>" data-property-title="<%= property.title %>">
             <div class="property-image">
-              <% if (property.image_url) { %><img src="<%= property.image_url %>" alt=""><% } else { %><span>MO</span><% } %>
+              <% if (property.image_url) { %><img src="<%= property.image_url %>" alt="Foto do imóvel cód. <%= property.code %>" loading="lazy" onerror="this.parentElement.innerHTML='<span>Sem imagem</span>'"><% } else { %><span>MO</span><% } %>
             </div>
             <div class="property-info">
-              <span class="code">Cód. <%= property.code %></span>
+              <span class="code">CÓDIGO <%= property.code %></span>
               <h3><%= property.title %></h3>
               <p><%= property.neighborhood || 'Araucária' %></p>
               <strong><%= property.price_text || 'Consulte' %></strong>
@@ -60,27 +61,32 @@
       </div>
 
       <% if (!properties.length) { %>
-        <div class="empty">Nenhum imóvel sincronizado para este filtro. No painel, execute “Sincronizar imóveis”.</div>
+        <div class="empty">Nenhum imóvel disponível para este filtro. Tente outro bairro ou código.</div>
       <% } %>
     </div>
 
     <aside class="booking-panel" id="bookingPanel">
       <div class="section-heading"><div><span class="step">2</span><h2>Data e horário</h2></div></div>
-      <div class="selected-property" id="selectedPropertyText">Selecione um imóvel ao lado.</div>
+      <div class="selected-property" id="selectedPropertyText">Selecione um imóvel para ver os horários.</div>
       <label>Data da visita
-        <input id="visitDate" type="date" disabled>
+        <input id="visitDate" type="date" min="<%= dateLimits.min %>" max="<%= dateLimits.max %>" disabled aria-describedby="dateHelp">
       </label>
-      <div class="slots" id="slots"><span class="muted">Os horários livres aparecerão aqui.</span></div>
+      <p class="date-help" id="dateHelp">Você pode solicitar datas de hoje até 14 dias à frente. Fins de semana e feriados ficam indisponíveis.</p>
+      <div class="slots" id="slots" aria-live="polite"><span class="muted">Os horários disponíveis aparecerão aqui.</span></div>
 
-      <div class="client-form" id="clientForm" hidden>
+      <form class="client-form" id="clientForm" hidden>
+        <% if (rescheduleToken) { %>
+          <p>O novo horário vale para a mesma visita de <strong><%= clientName %></strong>.</p>
+        <% } else { %>
         <div class="section-heading compact"><div><span class="step">3</span><h2>Seus dados</h2></div></div>
         <label>Nome<input id="clientName" type="text" maxlength="160" value="<%= clientName %>" required></label>
         <label>WhatsApp<input id="clientPhone" type="tel" maxlength="60" placeholder="(41) 99999-9999"></label>
         <label>E-mail<input id="clientEmail" type="email" maxlength="255" placeholder="voce@email.com"></label>
         <label>Observação<textarea id="notes" rows="3" maxlength="1000" placeholder="Opcional"></textarea></label>
-        <button class="btn primary full" id="confirmButton" type="button">Confirmar visita</button>
-        <p class="form-message" id="formMessage"></p>
-      </div>
+        <% } %>
+        <button class="btn primary full" id="confirmButton" type="submit"><%= rescheduleToken ? 'Salvar novo horário' : 'Solicitar visita' %></button>
+      </form>
+      <p class="form-message" id="formMessage" role="alert"></p>
     </aside>
   </section>
 </main>

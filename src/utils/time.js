@@ -23,3 +23,7 @@ export function minutesToTime(total) {
 export function combineLocal(dateIso, time) {
   return DateTime.fromISO(`${dateIso}T${String(time).slice(0, 5)}`, { zone: config.timezone });
 }
+
+export function formatVisitDate(dateIso) {
+  return parseLocalDate(dateIso).toFormat('dd/LL/yyyy');
+}

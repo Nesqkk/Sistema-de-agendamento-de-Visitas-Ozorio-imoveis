@@ -36,6 +36,17 @@ export function isPastDate(dateIso) {
   return date < localNow().startOf('day');
 }
 
+export function bookingWindow() {
+  const today = localNow().startOf('day');
+  return { min: today.toISODate(), max: today.plus({ days: 14 }).toISODate() };
+}
+
+export function isWithinBookingWindow(dateIso) {
+  if (typeof dateIso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) return false;
+  const { min, max } = bookingWindow();
+  return dateIso >= min && dateIso <= max && parseLocalDate(dateIso).isValid;
+}
+
 function rangeCandidates(start, end, step, duration) {
   const starts = [];
   const startMin = timeToMinutes(start);
@@ -89,7 +100,7 @@ function rowToMinutes(row) {
 export function slotFitsRoute({ slotStart, slotDuration, property, appointments = [] }) {
   const slotStartMinute = timeToMinutes(slotStart);
   const slotEndMinute = slotStartMinute + slotDuration;
-  const rows = appointments.map(rowToMinutes).sort((a, b) => a.startMinute - b.startMinute);
+  const rows = appointments.filter((a) => a.status !== 'cancelled').map(rowToMinutes).sort((a, b) => a.startMinute - b.startMinute);
 
   for (const appointment of rows) {
     if (overlaps(slotStartMinute, slotEndMinute, appointment.startMinute, appointment.endMinute)) {
@@ -112,29 +123,29 @@ export function slotFitsRoute({ slotStart, slotDuration, property, appointments 
   return true;
 }
 
-export function availableSlots({ dateIso, property, propertyAppointments = [], attendantAppointments = [] }) {
+export function availableSlots({ dateIso, property, propertyAppointments = [], attendantAppointments = [], includeUnavailable = false }) {
   const activePropertyAppointments = propertyAppointments
-    .filter((a) => ['confirmed', 'scheduled', 'rescheduled'].includes(a.status))
+    .filter((a) => ['pending', 'confirmed', 'scheduled', 'rescheduled'].includes(a.status))
     .map(rowToMinutes);
+  const candidates = baseCandidateSlots(dateIso).map((start) => ({ start, durationMinutes: durationForStart(start) }));
 
-  return baseCandidateSlots(dateIso)
-    .map((start) => ({ start, durationMinutes: durationForStart(start) }))
-    .filter(({ start, durationMinutes }) => {
-      const slotStart = timeToMinutes(start);
-      const slotEnd = slotStart + durationMinutes;
-      return !activePropertyAppointments.some((a) => overlaps(slotStart, slotEnd, a.startMinute, a.endMinute));
-    })
-    .filter(({ start, durationMinutes }) =>
-      slotFitsRoute({
-        slotStart: start,
-        slotDuration: durationMinutes,
-        property,
-        appointments: attendantAppointments
-      })
-    )
-    .map(({ start, durationMinutes }) => ({
+  return candidates.map(({ start, durationMinutes }) => {
+    const slotStart = timeToMinutes(start);
+    const slotEnd = slotStart + durationMinutes;
+    const propertyConflict = activePropertyAppointments.some((a) => overlaps(slotStart, slotEnd, a.startMinute, a.endMinute));
+    const routeConflict = !propertyConflict && !slotFitsRoute({
+      slotStart: start,
+      slotDuration: durationMinutes,
+      property,
+      appointments: attendantAppointments
+    });
+    const available = !propertyConflict && !routeConflict;
+    return {
       start,
-      end: minutesToTime(timeToMinutes(start) + durationMinutes),
-      durationMinutes
-    }));
+      end: minutesToTime(slotEnd),
+      durationMinutes,
+      available,
+      reason: propertyConflict ? 'reserved' : routeConflict ? 'conflict' : null
+    };
+  }).filter((slot) => includeUnavailable || slot.available);
 }

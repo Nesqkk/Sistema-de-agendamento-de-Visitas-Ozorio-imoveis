@@ -5,6 +5,11 @@ import { pool } from '../db/pool.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { appointmentsToCsv } from '../services/csvService.js';
 import { syncProperties } from '../services/scraperService.js';
+import { confirmAppointment, canAddToCalendar } from '../services/appointmentService.js';
+import { sendAppointmentConfirmation } from '../services/emailService.js';
+import { addToInternalCalendar } from '../services/calendarService.js';
+import { confirmationLink } from '../services/visitMessages.js';
+import { formatVisitDate } from '../utils/time.js';
 
 export const adminRouter = express.Router();
 
@@ -29,7 +34,7 @@ adminRouter.post('/logout', requireAdmin, (req, res) => {
 
 adminRouter.get('/', requireAdmin, async (req, res, next) => {
   try {
-    const values = [];
+    const values = [config.timezone];
     const where = ['1=1'];
     if (req.query.data) {
       values.push(req.query.data);
@@ -38,9 +43,13 @@ adminRouter.get('/', requireAdmin, async (req, res, next) => {
     if (req.query.status) {
       values.push(req.query.status);
       where.push(`a.status = $${values.length}`);
+      if (req.query.status === 'pending') {
+        where.push('a.visit_date + a.start_time > (NOW() AT TIME ZONE $1)');
+      }
     }
     const result = await pool.query(
-      `SELECT a.*, p.code, p.title, p.neighborhood, at.name AS attendant_name
+      `SELECT a.*, p.code, p.title, p.neighborhood, at.name AS attendant_name,
+              a.visit_date + a.start_time > (NOW() AT TIME ZONE $1) AS upcoming
        FROM appointments a
        JOIN properties p ON p.id = a.property_id
        LEFT JOIN attendants at ON at.id = a.attendant_id
@@ -51,11 +60,20 @@ adminRouter.get('/', requireAdmin, async (req, res, next) => {
     const counts = await pool.query(
       `SELECT
         COUNT(*) FILTER (WHERE active = TRUE) AS active_properties,
-        (SELECT COUNT(*) FROM appointments WHERE status IN ('confirmed','scheduled','rescheduled')) AS active_appointments
-       FROM properties`
+        (SELECT COUNT(*) FROM appointments WHERE status IN ('pending','confirmed','scheduled','rescheduled')
+          AND visit_date + end_time > (NOW() AT TIME ZONE $1)) AS active_appointments,
+        (SELECT COUNT(*) FROM appointments WHERE status='pending'
+          AND visit_date + start_time > (NOW() AT TIME ZONE $1)) AS pending_appointments
+       FROM properties`,
+      [config.timezone]
     );
     res.render('admin/dashboard', {
-      rows: result.rows,
+      rows: result.rows.map((row) => ({
+        ...row,
+        visitDate: formatVisitDate(row.visit_date),
+        whatsapp: row.upcoming && canAddToCalendar(row.status) ? confirmationLink(row) : ''
+      })),
+      notice: req.query.notice || '',
       stats: counts.rows[0],
       baseUrl: config.baseUrl,
       filterDate: req.query.data || '',
@@ -81,6 +99,18 @@ adminRouter.get('/csv', requireAdmin, async (_req, res, next) => {
   } catch (error) {
     next(error);
   }
+});
+
+adminRouter.post('/appointments/:id/confirm', requireAdmin, async (req, res) => {
+  const appointment = await confirmAppointment(req.params.id, req.body?.slotKey);
+  if (!appointment) return res.redirect(303, '/painel?notice=changed');
+
+  const results = await Promise.allSettled([
+    sendAppointmentConfirmation(appointment),
+    addToInternalCalendar(appointment)
+  ]);
+  const failed = results.some((result) => result.status === 'rejected');
+  return res.redirect(303, failed ? '/painel?notice=integration' : '/painel?notice=confirmed');
 });
 
 adminRouter.post('/appointments/:id/cancel', requireAdmin, async (req, res, next) => {

@@ -30,12 +30,12 @@ function groupForNeighborhood(name) {
 export function estimateTravelMinutes(fromProperty, toProperty) {
   if (!fromProperty || !toProperty) return config.logistics.defaultTravelMinutes;
 
-  if (
-    Number.isFinite(Number(fromProperty.latitude)) &&
-    Number.isFinite(Number(fromProperty.longitude)) &&
-    Number.isFinite(Number(toProperty.latitude)) &&
-    Number.isFinite(Number(toProperty.longitude))
-  ) {
+  const hasCoordinates = ({ latitude, longitude }) =>
+    [latitude, longitude].every((value) => value != null && String(value).trim() !== '' &&
+      Number.isFinite(Number(value))) &&
+    Math.abs(Number(latitude)) <= 90 && Math.abs(Number(longitude)) <= 180;
+
+  if (hasCoordinates(fromProperty) && hasCoordinates(toProperty)) {
     const km = haversineKm(
       { latitude: Number(fromProperty.latitude), longitude: Number(fromProperty.longitude) },
       { latitude: Number(toProperty.latitude), longitude: Number(toProperty.longitude) }

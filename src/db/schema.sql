@@ -44,16 +44,22 @@ CREATE TABLE IF NOT EXISTS appointments (
   start_time TIME NOT NULL,
   end_time TIME NOT NULL,
   duration_minutes INTEGER NOT NULL,
-  status VARCHAR(30) NOT NULL DEFAULT 'confirmed',
+  status VARCHAR(30) NOT NULL DEFAULT 'pending',
   notes TEXT,
   slot_key VARCHAR(255) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS ux_appointment_property_active_slot
+-- Também atualiza instalações que já possuem a tabela. Não altera visitas existentes.
+ALTER TABLE appointments ALTER COLUMN status SET DEFAULT 'pending';
+
+-- Só substitui o índice anterior depois que o novo estiver pronto.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_appointment_property_reserved_slot
 ON appointments(property_id, visit_date, start_time)
-WHERE status IN ('confirmed', 'scheduled', 'rescheduled');
+WHERE status IN ('pending', 'confirmed', 'scheduled', 'rescheduled');
+
+DROP INDEX IF EXISTS ux_appointment_property_active_slot;
 
 CREATE INDEX IF NOT EXISTS ix_appointments_date ON appointments(visit_date);
 CREATE INDEX IF NOT EXISTS ix_appointments_attendant ON appointments(attendant_id, visit_date);

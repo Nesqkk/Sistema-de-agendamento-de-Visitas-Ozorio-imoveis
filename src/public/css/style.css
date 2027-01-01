@@ -7,3 +7,33 @@
 @media(max-width:650px){.page{padding:0 14px 36px}.topbar{padding:20px 14px}.hero-card{padding:26px 22px;border-radius:20px}.hero-card h1{font-size:2.2rem}.rules-mini{grid-template-columns:1fr}.property-panel,.booking-panel{padding:16px;border-radius:18px}.property-grid{grid-template-columns:1fr}.property-card{grid-template-columns:92px 1fr}.property-image{min-height:128px}.slots{grid-template-columns:repeat(2,1fr)}.appointment-details{grid-template-columns:1fr}.footer{padding:22px 14px;display:grid;gap:5px}.stats{grid-template-columns:1fr 1fr}.admin-page{padding-left:12px;padding-right:12px}}
 
 .property-card.unavailable-for-reschedule{opacity:.42;cursor:not-allowed;filter:grayscale(.35)}
+
+/* Solicitação, disponibilidade e confirmação */
+.date-help { margin: -4px 0 14px; color: #546276; font-size: .8rem; line-height: 1.5 }
+.slots > .muted, .full-detail { grid-column: 1 / -1 }
+.slot.unavailable, .slot.unavailable:hover { background: #f5f6f8; border-color: var(--line); color: #586677; cursor: not-allowed }
+.slot.unavailable span { text-decoration: line-through }
+.slot.unavailable small { opacity: 1 }
+.status { display: inline-block; white-space: nowrap }
+.status.pending, .success-icon.pending { background: #fff3d6; color: #785512 }
+.success-icon.cancelled { background: #faeaea; color: var(--danger) }
+.request-note, .confirmation-notice { text-align: left; line-height: 1.5; padding: 16px; border-radius: 12px; margin: 0 0 18px }
+.request-note { color: var(--navy); background: #f2f6fa }
+.request-note p { margin: 5px 0 0 }
+.confirmation-notice, .tiny.confirm { background: #eaf6ef; color: #235c43 }
+.admin-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap }
+.tiny.confirm { font-weight: 700; text-decoration: none }
+.stats { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.pending-count { background: #fff3d6; border-radius: 18px; padding: 20px; color: var(--navy); text-decoration: none }
+.pending-count span { color: #785512; text-decoration: underline; text-underline-offset: 3px }
+.form-message:empty { display: none }
+.success-card, .appointment-details > div, .property-info, .booking-panel { min-width: 0; overflow-wrap: anywhere }
+@media (max-width: 650px) {
+  .stats { grid-template-columns: 1fr 1fr }
+  .pending-count { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center }
+  .stats div, .pending-count { padding: 14px }
+  .success-wrap { padding: 14px; grid-template-columns: minmax(0, 1fr) }
+  .success-card { padding: 22px 16px }
+  .success-card .actions > *, .success-card .actions button { width: 100% }
+}
+.admin-tools .filters select { min-width: min(250px, 100%) }
